@@ -3,11 +3,12 @@
  * Owner:        Caroline
  * Phase:        3
  *
- * Builds the Retrofit + OkHttp client for the Vision API: JSON conversion,
+ * Builds the Retrofit + OkHttp client for the Gemini API: JSON conversion,
  * timeouts, and adding the API key to every request.
  */
 package com.example.drawingapp.vision
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -18,13 +19,24 @@ import java.util.concurrent.TimeUnit
 
 object VisionApiClient {
 
-    /** Google's Vision API server. */
-    const val BASE_URL = "https://vision.googleapis.com/"
+    /** Google's Gemini API server. */
+    const val BASE_URL = "https://generativelanguage.googleapis.com/"
 
-    /** JSON settings shared by the request and response. */
+    /**
+     * Which Gemini model to use. Flash-Lite is fast, accepts images, and is
+     * on the free tier. If Google retires it, change this one line
+     * (see https://ai.google.dev/gemini-api/docs/models).
+     */
+    const val MODEL = "gemini-3.1-flash-lite"
+
+    /** JSON settings shared by the request, the response, and Gemini's answer. */
+    @OptIn(ExperimentalSerializationApi::class)
     val json = Json {
-        ignoreUnknownKeys = true
+        ignoreUnknownKeys = true   // Google adds fields over time; don't crash on them
         encodeDefaults = true
+        explicitNulls = false      // leave unset fields out of the request instead of sending null
+        isLenient = true
+        coerceInputValues = true   // a null where we expect a number becomes the default
     }
 
     /** Creates the API service. */
@@ -32,7 +44,7 @@ object VisionApiClient {
         val httpClient = OkHttpClient.Builder()
             .addInterceptor(apiKeyInterceptor(apiKey))
             .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)   // the model can take a few seconds to answer
             .build()
 
         return Retrofit.Builder()
@@ -43,12 +55,12 @@ object VisionApiClient {
             .create(VisionApiService::class.java)
     }
 
-    /** Adds ?key=<apiKey> to every request, which is how the Vision API authenticates. */
+    /** Sends the key in the x-goog-api-key header, which is how the Gemini API authenticates. */
     private fun apiKeyInterceptor(apiKey: String) = Interceptor { chain ->
-        val original = chain.request()
-        val urlWithKey = original.url.newBuilder()
-            .addQueryParameter("key", apiKey)
-            .build()
-        chain.proceed(original.newBuilder().url(urlWithKey).build())
+        chain.proceed(
+            chain.request().newBuilder()
+                .header("x-goog-api-key", apiKey)
+                .build()
+        )
     }
 }
