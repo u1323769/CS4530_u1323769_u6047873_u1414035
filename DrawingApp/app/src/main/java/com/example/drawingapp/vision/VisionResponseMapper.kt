@@ -3,23 +3,10 @@
  * Owner:        Serena
  * Phase:        3
  *
- * Purpose:
- *   Turns the raw Gemini API response into a clean List<DetectedObject>.
- *   Gemini answers with text; we asked for that text to be a JSON list of
- *   {label, confidence, box_2d}, so this reads that list and converts each
- *   box from Gemini's [ymin, xmin, ymax, xmax] 0–1000 format to our 0–1 edges.
- *
- * Used by:
- *   - VisionRepository
- *
- * Notes:
- *   - Handles missing fields, empty results, and badly formed boxes.
- *   - Sorts by confidence, highest first.
- *   - Pure Kotlin (no Android classes) and never throws: bad or partial
- *     data is skipped instead of crashing the app.
- *
- * Tested by:
- *   - VisionResponseMapperTest.kt
+ * Turns the raw Gemini API response into a clean List<DetectedObject>.
+ * Gemini answers with text; we asked for that text to be a JSON list of
+ *  label, confidence, box_2d}, so this reads that list and converts each
+ * box from Gemini's [ymin, xmin, ymax, xmax] 0–1000 format to our 0–1 edges.
  */
 package com.example.drawingapp.vision
 
