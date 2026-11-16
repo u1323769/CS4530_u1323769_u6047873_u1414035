@@ -17,6 +17,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.drawingapp.model.NEW_DRAWING_ID
 //import com.example.drawingapp.ui.analysis.AnalysisScreen
+import com.example.drawingapp.ui.analysis.AnalysisScreen
 import com.example.drawingapp.ui.drawing.DrawingScreen
 import com.example.drawingapp.ui.gallery.GalleryScreen
 import com.example.drawingapp.ui.splash.SplashScreen
@@ -80,17 +81,17 @@ fun AppNavigation() {
             )
         }
 
-//        composable(
-//            route = Routes.ANALYSIS,
-//            arguments = listOf(
-//                navArgument(DrawingViewModel.DRAWING_ID_ARG) {
-//                    type = NavType.LongType
-//                }
-//            )
-//        ) {
-//            // The analysis ViewModel reads the drawing id from its SavedStateHandle.
-//            // Back returns to whichever screen opened the analysis.
-//            AnalysisScreen(onBack = { navController.popBackStack() })
-//        }
+        composable(
+            route = Routes.ANALYSIS,
+            arguments = listOf(
+                navArgument(DrawingViewModel.DRAWING_ID_ARG) {
+                    type = NavType.LongType
+                }
+            )
+        ) {
+            // The analysis ViewModel reads the drawing id from its SavedStateHandle.
+            // Back returns to whichever screen opened the analysis.
+            AnalysisScreen(onBack = { navController.popBackStack() })
+        }
     }
 }

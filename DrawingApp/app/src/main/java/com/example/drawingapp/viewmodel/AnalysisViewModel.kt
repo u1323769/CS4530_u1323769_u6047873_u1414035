@@ -1,6 +1,7 @@
 /**
  * File:         AnalysisViewModel.kt
  * Owner:        Shea
+ * Contributors: Caroline (connect Factory to VisionRepository)
  * Phase:        3
  *
  * Purpose:
@@ -129,10 +130,12 @@ class AnalysisViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[APPLICATION_KEY]) as Application
-                val vision = VisionRepository.getInstance(app)   // match how Caroline exposes it
+                val vision = VisionRepository.getInstance(app)
                 AnalysisViewModel(
                     drawingRepository = DrawingRepository.getInstance(app),
-                    analyzeImage = vision::analyze,
+                    // analyze() returns a Result; getOrThrow() turns a failure into an
+                    // exception, which runAnalysis() catches and shows as the error state
+                    analyzeImage = { path -> vision.analyze(path).getOrThrow() },
                     savedStateHandle = createSavedStateHandle()
                 )
             }
