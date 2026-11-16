@@ -3,15 +3,9 @@
  * Owner:        Shea
  * Phase:        3
  *
- * What this tests:
- *   State changes: Loading -> Success, Empty when nothing is found, Error when
- *   the API fails, and retry() trying again.
- *
- * What this does NOT test:
- *   - The screen and boxes (checked manually)
- *
- * How to run:
- *   ./gradlew testDebugUnitTest, or right-click > Run
+ * Tests State changes: Loading -> Success, Empty when nothing is found, Error when
+ * the API fails, and retry() trying again.
+
  */
 package com.example.drawingapp.viewmodel
 
@@ -76,8 +70,6 @@ class AnalysisViewModelTest {
         savedStateHandle = SavedStateHandle(mapOf(DrawingViewModel.DRAWING_ID_ARG to drawingId))
     )
 
-    // ---------- Success ----------
-
     @Test
     fun whileVisionIsAnswering_stateIsLoading() = runTest {
         val pending = CompletableDeferred<List<DetectedObject>>()
@@ -108,7 +100,6 @@ class AnalysisViewModelTest {
         assertEquals("/images/cat.img", (vm.uiState.value as AnalysisUiState.Success).imagePath)
     }
 
-    // ---------- Empty ----------
 
     @Test
     fun emptyResult_showsEmptyState() = runTest {
@@ -116,8 +107,6 @@ class AnalysisViewModelTest {
 
         assertTrue(vm.uiState.value is AnalysisUiState.Empty)
     }
-
-    // ---------- Failures ----------
 
     @Test
     fun networkFailure_showsNetworkMessage() = runTest {
@@ -143,8 +132,6 @@ class AnalysisViewModelTest {
         assertEquals(AnalysisViewModel.GENERIC_ERROR, state.message)
     }
 
-    // ---------- Nothing to analyze ----------
-
     @Test
     fun drawingWithoutImage_showsNoImage_andNeverCallsVision() = runTest {
         var calls = 0
@@ -163,8 +150,6 @@ class AnalysisViewModelTest {
 
         assertEquals(AnalysisUiState.NoImage, vm.uiState.value)
     }
-
-    // ---------- Retry ----------
 
     @Test
     fun retryAfterFailure_canSucceed() = runTest {
@@ -194,8 +179,6 @@ class AnalysisViewModelTest {
 
         assertEquals(1, calls)
     }
-
-    // ---------- Highlighting ----------
 
     @Test
     fun selectObject_highlightsIt_andTappingAgainClears() = runTest {

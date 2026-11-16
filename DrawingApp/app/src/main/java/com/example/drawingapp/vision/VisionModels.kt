@@ -13,8 +13,6 @@ package com.example.drawingapp.vision
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// ---------- Request ----------
-
 /** The whole request body. */
 @Serializable
 data class GeminiRequest(
@@ -67,8 +65,6 @@ data class GeminiSchema(
     val required: List<String>? = null
 )
 
-// ---------- Response ----------
-
 /** The whole response body. */
 @Serializable
 data class GeminiResponse(
@@ -101,8 +97,6 @@ data class GeminiError(
     val message: String = "",
     val status: String = ""
 )
-
-// ---------- What we ask Gemini to put in its answer ----------
 
 /**
  * One detected object, in the format our prompt asks for.
