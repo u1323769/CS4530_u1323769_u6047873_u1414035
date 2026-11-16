@@ -42,7 +42,6 @@ object VisionResponseMapper {
 
     /**
      * Why the response can't be used, or null if it's fine.
-     * (Problems can arrive inside a successful HTTP response.)
      */
     fun errorMessage(response: GeminiResponse): String? {
         response.promptFeedback?.blockReason?.let { return "Gemini blocked the request ($it)" }
@@ -58,7 +57,6 @@ object VisionResponseMapper {
 
     /**
      * Converts one detection, or returns null if it can't be shown
-     * (no label, box isn't 4 numbers, or a box with no area).
      */
     fun toDetectedObject(detection: GeminiDetection): DetectedObject? {
         val name = detection.label.trim()
@@ -82,14 +80,14 @@ object VisionResponseMapper {
         )
     }
 
-    /** The model's answer text (skipping any "thinking" parts). */
+    /** The model's answer text */
     private fun answerText(response: GeminiResponse): String =
         response.candidates.firstOrNull()?.content?.parts.orEmpty()
             .filter { it.thought != true }
             .mapNotNull { it.text }
             .joinToString("")
 
-    /** The detections in the answer, or null if the answer isn't the JSON list we asked for. */
+    /** The detections in the answer*/
     private fun parseDetections(response: GeminiResponse): List<GeminiDetection>? {
         val text = stripCodeFence(answerText(response))
         if (text.isBlank()) return null
@@ -100,7 +98,7 @@ object VisionResponseMapper {
         }
     }
 
-    /** Removes ```json ... ``` around the answer, in case the model adds it. */
+    /** Removes ```json ... ``` around the answer */
     private fun stripCodeFence(text: String): String =
         text.trim()
             .removePrefix("```json").removePrefix("```")

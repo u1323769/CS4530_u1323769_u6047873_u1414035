@@ -16,7 +16,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.drawingapp.model.NEW_DRAWING_ID
-//import com.example.drawingapp.ui.analysis.AnalysisScreen
 import com.example.drawingapp.ui.analysis.AnalysisScreen
 import com.example.drawingapp.ui.drawing.DrawingScreen
 import com.example.drawingapp.ui.gallery.GalleryScreen
@@ -76,8 +75,6 @@ fun AppNavigation() {
             // so the screen only needs to know how to go back.
             DrawingScreen(
                 onBack = { navController.popBackStack() }
-                // TODO(Serena): once Shea adds it to DrawingScreen, uncomment:
-                // onAnalyze = { id -> navController.navigate(Routes.analysis(id)) }
             )
         }
 
