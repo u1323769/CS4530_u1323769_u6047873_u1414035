@@ -1,0 +1,12 @@
+// File:   firestore.rules
+// Owner:  Caroline
+// Phase:  4
+//
+// Purpose: Firestore security rules so users only see their own data.
+// Paste into Firebase console > Firestore > Rules.
+//
+// TODO(Caroline):
+//   - user_drawings: read/write only if request.auth.uid == resource.data.userId
+//   - shared_drawings: sender can create/delete (senderId == auth.uid);
+//     receiver can read if receiverEmail == request.auth.token.email
+//   - Everything else denied

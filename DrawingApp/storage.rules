@@ -1,0 +1,10 @@
+// File:   storage.rules
+// Owner:  Caroline
+// Phase:  4
+//
+// Purpose: Storage security rules for drawing images.
+// Paste into Firebase console > Storage > Rules.
+//
+// TODO(Caroline):
+//   - Images live at users/{uid}/drawings/{fileName}.png (must match Serena's CloudRepository)
+//   - Only that user can write; any signed-in user can read (so shared images load)
