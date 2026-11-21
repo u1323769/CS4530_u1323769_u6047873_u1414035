@@ -3,10 +3,41 @@
 // Phase:  4
 //
 // Purpose: Firestore security rules so users only see their own data.
-// Paste into Firebase console > Firestore > Rules.
+// Paste into Firebase console > Firestore Database > Rules, then Publish.
 //
-// TODO(Caroline):
-//   - user_drawings: read/write only if request.auth.uid == resource.data.userId
-//   - shared_drawings: sender can create/delete (senderId == auth.uid);
-//     receiver can read if receiverEmail == request.auth.token.email
-//   - Everything else denied
+// Collections (must match Serena's CloudRepository):
+//   user_drawings:   { userId, title, imageUrl, timestamp, ... }
+//   shared_drawings: { senderId, senderEmail, receiverEmail, imageUrl, timestamp, ... }
+// receiverEmail is stored lowercase, so it's compared to the lowercased sign-in email.
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    // A user's own cloud backups: only the owner can see or change them
+    match /user_drawings/{docId} {
+      allow read, update, delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    // Shares: the sender manages them, the receiver can only view them
+    match /shared_drawings/{docId} {
+      allow read: if signedIn()
+                  && (resource.data.senderId == request.auth.uid
+                      || resource.data.receiverEmail == myEmail());
+      allow create: if signedIn() && request.resource.data.senderId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.senderId == request.auth.uid;
+    }
+
+    // Anything not listed above is denied
+  }
+}

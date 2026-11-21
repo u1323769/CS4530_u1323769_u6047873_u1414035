@@ -3,8 +3,28 @@
 // Phase:  4
 //
 // Purpose: Storage security rules for drawing images.
-// Paste into Firebase console > Storage > Rules.
+// Paste into Firebase console > Storage > Rules, then Publish.
 //
-// TODO(Caroline):
-//   - Images live at users/{uid}/drawings/{fileName}.png (must match Serena's CloudRepository)
-//   - Only that user can write; any signed-in user can read (so shared images load)
+// Images live at users/{uid}/drawings/{fileName}.png (must match Serena's CloudRepository).
+// Only the owner can upload or delete; any signed-in user can view (so shared images load).
+
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    match /users/{uid}/drawings/{fileName} {
+      allow read: if request.auth != null;
+
+      // Owner only, images only, under 5 MB
+      allow create, update: if request.auth != null
+                            && request.auth.uid == uid
+                            && request.resource.size < 5 * 1024 * 1024
+                            && request.resource.contentType.matches('image/.*');
+
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Anything not listed above is denied
+  }
+}

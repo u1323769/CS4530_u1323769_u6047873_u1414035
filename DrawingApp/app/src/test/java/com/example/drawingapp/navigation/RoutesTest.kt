@@ -1,7 +1,8 @@
 /**
  * File:         RoutesTest.kt
  * Owner:        Serena
- * Phase:        2
+ * Contributors: Caroline (Phase 4 sign-in and cloud gallery routes)
+ * Phase:        2, updated in 4
  *
  * What this tests:
  *   Route strings for each screen and check that built routes match the pattern registered in the NavHost.
@@ -75,7 +76,27 @@ class RoutesTest {
 
     @Test
     fun routeNames_areUnique() {
-        val routes = listOf(Routes.SPLASH, Routes.GALLERY, Routes.DRAWING, Routes.ANALYSIS)
+        val routes = listOf(
+            Routes.SPLASH, Routes.AUTH, Routes.GALLERY, Routes.CLOUD_GALLERY,
+            Routes.DRAWING, Routes.ANALYSIS
+        )
         assertEquals(routes.size, routes.toSet().size)
+    }
+
+    // ---------- Phase 4: sign in and cloud gallery ----------
+
+    @Test
+    fun afterSplash_signedIn_goesToGallery() {
+        assertEquals(Routes.GALLERY, Routes.afterSplash(isSignedIn = true))
+    }
+
+    @Test
+    fun afterSplash_signedOut_goesToSignIn() {
+        assertEquals(Routes.AUTH, Routes.afterSplash(isSignedIn = false))
+    }
+
+    @Test
+    fun cloudGallery_buildsRegisteredRoute() {
+        assertEquals(Routes.CLOUD_GALLERY, Routes.cloudGallery())
     }
 }

@@ -1,22 +1,30 @@
 /**
  * File:         AppNavigation.kt
  * Owner:        Serena
- * Phase:        1, updated in 2 and 3
+ * Contributors: Caroline (Phase 4 sign-in routes)
+ * Phase:        1, updated in 2, 3 and 4
  *
  * Routes and navigation.
- * Flow: Splash -> Gallery -> Drawing -> Analysis.
+ * Flow: Splash -> Sign in (only if signed out) -> Gallery -> Drawing -> Analysis.
  * Back from Analysis returns to the previous screen.
+ * Signing out from any screen goes back to Sign in.
  */
 package com.example.drawingapp.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.drawingapp.data.FirebaseAuthRepository
 import com.example.drawingapp.model.NEW_DRAWING_ID
 import com.example.drawingapp.ui.analysis.AnalysisScreen
+import com.example.drawingapp.ui.auth.AuthScreen
 import com.example.drawingapp.ui.drawing.DrawingScreen
 import com.example.drawingapp.ui.gallery.GalleryScreen
 import com.example.drawingapp.ui.splash.SplashScreen
@@ -25,18 +33,37 @@ import com.example.drawingapp.viewmodel.DrawingViewModel
 /** All route names in one place. */
 object Routes {
     const val SPLASH = "splash"
+    const val AUTH = "auth"
     const val GALLERY = "gallery"
+    const val CLOUD_GALLERY = "cloud_gallery"
     const val DRAWING = "drawing/{${DrawingViewModel.DRAWING_ID_ARG}}"
     const val ANALYSIS = "analysis/{${DrawingViewModel.DRAWING_ID_ARG}}"
 
     fun drawing(id: Long) = "drawing/$id"
     fun analysis(drawingId: Long) = "analysis/$drawingId"
+    fun cloudGallery() = CLOUD_GALLERY
+
+    /** Where to go after the splash screen: the gallery if signed in, otherwise sign in. */
+    fun afterSplash(isSignedIn: Boolean) = if (isSignedIn) GALLERY else AUTH
 }
 
 /** App navigation graph. */
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
+    val authRepository = remember { FirebaseAuthRepository.getInstance() }
+    val user by authRepository.currentUser.collectAsStateWithLifecycle()
+
+    // Signed out (e.g. from AccountMenu): clear every screen and go back to Sign in
+    LaunchedEffect(user) {
+        val route = navController.currentDestination?.route
+        if (user == null && route != null && route != Routes.SPLASH && route != Routes.AUTH) {
+            navController.navigate(Routes.AUTH) {
+                popUpTo(navController.graph.id) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -45,9 +72,21 @@ fun AppNavigation() {
         composable(Routes.SPLASH) {
             SplashScreen(
                 onFinished = {
-                    navController.navigate(Routes.GALLERY) {
+                    navController.navigate(Routes.afterSplash(isSignedIn = authRepository.currentUser.value != null)) {
                         // Remove splash from the back stack so Back exits the app
                         popUpTo(Routes.SPLASH) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(Routes.AUTH) {
+            AuthScreen(
+                onSignedIn = {
+                    navController.navigate(Routes.GALLERY) {
+                        // Remove sign in from the back stack so Back exits the app
+                        popUpTo(Routes.AUTH) { inclusive = true }
                         launchSingleTop = true
                     }
                 }
@@ -59,6 +98,8 @@ fun AppNavigation() {
                 onNewDrawing = { navController.navigate(Routes.drawing(NEW_DRAWING_ID)) },
                 onOpenDrawing = { id -> navController.navigate(Routes.drawing(id)) },
                 onAnalyzeDrawing = { id -> navController.navigate(Routes.analysis(id)) }
+                // TODO(Shea): once GalleryScreen has a Cloud gallery button, add:
+                // onOpenCloudGallery = { navController.navigate(Routes.cloudGallery()) }
             )
         }
 
@@ -90,5 +131,13 @@ fun AppNavigation() {
             // Back returns to whichever screen opened the analysis.
             AnalysisScreen(onBack = { navController.popBackStack() })
         }
+
+        // TODO(Caroline): uncomment once Shea's CloudGalleryScreen is pushed
+        // composable(Routes.CLOUD_GALLERY) {
+        //     CloudGalleryScreen(
+        //         onBack = { navController.popBackStack() },
+        //         onOpenDrawing = { id -> navController.navigate(Routes.drawing(id)) }
+        //     )
+        // }
     }
 }
