@@ -1,0 +1,8 @@
+.gradle/
+.kotlin/
+.idea/
+build/
+*.mv.db
+.DS_Store
+# Uploaded drawings (created when the server runs)
+uploads/

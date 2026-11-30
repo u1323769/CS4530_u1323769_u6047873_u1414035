@@ -32,6 +32,14 @@ android {
             "VISION_API_KEY",
             "\"${localProps.getProperty("VISION_API_KEY", "")}\""
         )
+
+        // Phase 4: class image server (server/ folder). 10.0.2.2 = this computer, from the emulator.
+        // To use a phone or another computer, set IMAGE_SERVER_URL in local.properties.
+        buildConfigField(
+            "String",
+            "IMAGE_SERVER_URL",
+            "\"${localProps.getProperty("IMAGE_SERVER_URL", "http://10.0.2.2:8080")}\""
+        )
     }
 
     buildTypes {
@@ -84,6 +92,5 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
-    implementation(libs.firebase.storage)
     implementation(libs.kotlinx.coroutines.play.services)
 }

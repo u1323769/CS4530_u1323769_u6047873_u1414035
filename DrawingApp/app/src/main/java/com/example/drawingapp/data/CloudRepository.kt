@@ -3,19 +3,17 @@
  * Owner:        Serena
  * Phase:        4
  *
- *   The only place the app talks to Firebase Storage and Firestore.
- *   Images go in Storage, details go in Firestore.
+ *   The only place the app talks to the cloud.
+ *   Images go to the class image server (ImageServerClient), details go in Firestore.
  */
 package com.example.drawingapp.data
 
+import com.example.drawingapp.BuildConfig
 import com.example.drawingapp.model.CloudDrawing
 import com.example.drawingapp.model.SharedDrawing
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.storage.FirebaseStorage
-import com.google.firebase.storage.StorageException
-import com.google.firebase.storage.StorageMetadata
 import kotlinx.coroutines.tasks.await
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -51,7 +49,7 @@ interface CloudRepository {
 
 class FirebaseCloudRepository(
     private val firestore: FirebaseFirestore,
-    private val storage: FirebaseStorage
+    private val imageStore: ImageStore
 ) : CloudRepository {
 
     private val userDrawings get() = firestore.collection(USER_DRAWINGS)
@@ -66,17 +64,10 @@ class FirebaseCloudRepository(
     ): Result<CloudDrawing> = runCloud {
         require(userId.isNotBlank()) { "Please sign in first." }
 
-        // Image -> Storage, same path every time, so it overwrites
-        val imageRef = storage.reference.child(storagePath(userId, drawingId))
-        val metadata = StorageMetadata.Builder().setContentType("image/png").build()
-        imageRef.putBytes(png, metadata)
-            .addOnProgressListener { snap ->
-                if (snap.totalByteCount > 0) {
-                    onProgress(snap.bytesTransferred.toFloat() / snap.totalByteCount)
-                }
-            }
-            .await()
-        val imageUrl = imageRef.downloadUrl.await().toString()
+        // Image -> image server, same path every time, so it overwrites
+        onProgress(0f)
+        val imageUrl = imageStore.upload(userId, drawingId, png)
+        onProgress(1f)
 
         // Details -> Firestore (fixed doc id, so re-uploading updates instead of duplicating).
         //    isShared is left out so a re-upload doesn't reset it.
@@ -181,7 +172,7 @@ class FirebaseCloudRepository(
     }
 
     override suspend fun downloadImage(imageUrl: String): Result<ByteArray> = runCloud {
-        storage.getReferenceFromUrl(imageUrl).getBytes(MAX_DOWNLOAD_BYTES).await()
+        imageStore.download(imageUrl)
     }
 
     /** Runs a Firebase call, turning failures into a result with a message. */
@@ -197,9 +188,6 @@ class FirebaseCloudRepository(
     companion object {
         const val USER_DRAWINGS = "user_drawings"
         const val SHARED_DRAWINGS = "shared_drawings"
-        private const val MAX_DOWNLOAD_BYTES = 10L * 1024 * 1024 // 10 MB
-
-        fun storagePath(userId: String, drawingId: Long) = "users/$userId/drawings/$drawingId.png"
         fun documentId(userId: String, drawingId: Long) = "${userId}_$drawingId"
 
         @Volatile
@@ -209,7 +197,7 @@ class FirebaseCloudRepository(
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: FirebaseCloudRepository(
                     FirebaseFirestore.getInstance(),
-                    FirebaseStorage.getInstance()
+                    ServerImageStore(BuildConfig.IMAGE_SERVER_URL)
                 ).also { INSTANCE = it }
             }
     }
@@ -223,14 +211,7 @@ internal fun friendlyCloudMessage(e: Exception): String = when {
         "Can't reach the cloud right now. Try again in a moment."
     e is FirebaseFirestoreException && e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED ->
         "You don't have permission to do that."
-    e is StorageException && e.errorCode == StorageException.ERROR_RETRY_LIMIT_EXCEEDED ->
-        "No internet connection. Check your connection and try again."
-    e is StorageException && e.errorCode == StorageException.ERROR_NOT_AUTHENTICATED ->
-        "Please sign in again."
-    e is StorageException && e.errorCode == StorageException.ERROR_NOT_AUTHORIZED ->
-        "You don't have permission to do that."
-    e is StorageException && e.errorCode == StorageException.ERROR_OBJECT_NOT_FOUND ->
-        "That image no longer exists."
+    e is ImageServerException -> e.message ?: "The image server had a problem."
     e is IllegalArgumentException -> e.message ?: "Invalid input."
     else -> e.message ?: "Something went wrong. Please try again."
 }

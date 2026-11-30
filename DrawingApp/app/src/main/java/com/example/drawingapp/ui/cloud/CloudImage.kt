@@ -3,21 +3,8 @@
  * Owner:        Caroline
  * Phase:        4
  *
- * Purpose:
- *   Shows an image stored in Firebase Storage (a CloudDrawing or SharedDrawing
- *   imageUrl), e.g. for thumbnails in the cloud gallery.
- *
- * Used by:
- *   - CloudGalleryScreen (Shea):
- *       CloudImage(imageUrl = drawing.imageUrl, contentDescription = drawing.title,
- *                  modifier = Modifier.size(120.dp))
- *
- * Notes:
- *   - Downloads through CloudRepository.downloadImage, so it uses the signed-in
- *     user's Firebase access (works with storage.rules).
- *   - Shrinks big images to about maxSizePx on the longest side and keeps
- *     recent ones in memory, so scrolling the gallery doesn't re-download.
- *   - Shows a spinner while loading and a "broken image" icon if it fails.
+ * Shows a drawing image from the class image server (a CloudDrawing or
+ * SharedDrawing imageUrl), e.g. for thumbnails in the cloud gallery.
  */
 package com.example.drawingapp.ui.cloud
 
@@ -50,7 +37,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.max
 
 /**
- * @param imageUrl           Firebase Storage download URL
+ * @param imageUrl           image URL saved in Firestore (from the image server)
  * @param contentDescription for screen readers (usually the drawing title)
  * @param maxSizePx          longest side to decode at; 512 is plenty for thumbnails
  * @param loadBytes          how to download the image (tests or previews can pass a fake)

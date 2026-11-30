@@ -25,6 +25,7 @@ import com.example.drawingapp.data.FirebaseAuthRepository
 import com.example.drawingapp.model.NEW_DRAWING_ID
 import com.example.drawingapp.ui.analysis.AnalysisScreen
 import com.example.drawingapp.ui.auth.AuthScreen
+import com.example.drawingapp.ui.cloud.CloudGalleryScreen
 import com.example.drawingapp.ui.drawing.DrawingScreen
 import com.example.drawingapp.ui.gallery.GalleryScreen
 import com.example.drawingapp.ui.splash.SplashScreen
@@ -132,12 +133,11 @@ fun AppNavigation() {
             AnalysisScreen(onBack = { navController.popBackStack() })
         }
 
-        // TODO(Caroline): uncomment once Shea's CloudGalleryScreen is pushed
-        // composable(Routes.CLOUD_GALLERY) {
-        //     CloudGalleryScreen(
-        //         onBack = { navController.popBackStack() },
-        //         onOpenDrawing = { id -> navController.navigate(Routes.drawing(id)) }
-        //     )
-        // }
+        composable(Routes.CLOUD_GALLERY) {
+            CloudGalleryScreen(
+                onBack = { navController.popBackStack() },
+                onOpenDrawing = { id -> navController.navigate(Routes.drawing(id)) }
+            )
+        }
     }
 }
