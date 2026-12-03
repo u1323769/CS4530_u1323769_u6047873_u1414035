@@ -1,7 +1,6 @@
 /**
  * File:         CloudGalleryViewModel.kt
  * Owner:        Shea
- * Contributors:
  * Phase:        4
  *
  * Loads My Cloud Images, Shared by Me and Shared with Me for CloudGalleryScreen,

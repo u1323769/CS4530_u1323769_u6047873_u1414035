@@ -4,6 +4,8 @@
  * Phase:        4
  *
  * Top-bar item showing who is signed in (their email), with a Sign out option.
+ * Pass showEmail = false where the screen already shows the email elsewhere
+ * (e.g. under the title), so the top bar has room for its title.
  */
 package com.example.drawingapp.ui.auth
 
@@ -17,6 +19,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +38,7 @@ import com.example.drawingapp.viewmodel.AuthViewModel
 @Composable
 fun AccountMenu(
     onSignedOut: () -> Unit = {},   // navigation back to sign in is automatic
+    showEmail: Boolean = true,
     viewModel: AuthViewModel = viewModel(factory = AuthViewModel.Factory)
 ) {
     val user by viewModel.currentUser.collectAsStateWithLifecycle()
@@ -42,16 +46,22 @@ fun AccountMenu(
     val email = user?.email ?: "Not signed in"
 
     Box {
-        TextButton(onClick = { expanded = true }) {
-            Icon(Icons.Filled.AccountCircle, contentDescription = "Account")
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = email,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.widthIn(max = 140.dp)
-            )
+        if (showEmail) {
+            TextButton(onClick = { expanded = true }) {
+                Icon(Icons.Filled.AccountCircle, contentDescription = "Account")
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = email,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.widthIn(max = 140.dp)
+                )
+            }
+        } else {
+            IconButton(onClick = { expanded = true }) {
+                Icon(Icons.Filled.AccountCircle, contentDescription = "Account: $email")
+            }
         }
 
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

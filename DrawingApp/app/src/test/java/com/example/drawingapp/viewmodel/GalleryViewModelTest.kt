@@ -1,23 +1,16 @@
 /**
  * File:         GalleryViewModelTest.kt
  * Owner:        Shea
- * Phase:        2
+ * Phase:        2, updated in 4
  *
- * What this tests:
- *   Gallery list shows saved drawings, delete removes one.
- *
- * What this does NOT test:
- *   - The gallery UI (checked manually)
- *
- * How to run:
- *   ./gradlew testDebugUnitTest, or right-click > Run
+ * Tests gallery list shows saved drawings, delete removes one
  */
 package com.example.drawingapp.viewmodel
 
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.drawingapp.data.DrawingRepository
 import com.example.drawingapp.data.ImageStorage
 import com.example.drawingapp.fakes.FakeAuthRepository
+import com.example.drawingapp.fakes.FakeCloudRepository
 import com.example.drawingapp.model.NEW_DRAWING_ID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +22,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -44,7 +38,13 @@ class GalleryViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private var now = 1_000L
     private lateinit var repo: DrawingRepository
+    private lateinit var cloud: FakeCloudRepository
+    private lateinit var auth: FakeAuthRepository
     private lateinit var vm: GalleryViewModel
+
+    /** Stands in for turning a drawing into a PNG (the real one needs Android graphics). */
+    private val fakePng = byteArrayOf(1, 2, 3)
+    private var renderFails = false
 
     @Before
     fun setUp() {
@@ -55,11 +55,20 @@ class GalleryViewModelTest {
             ioDispatcher = dispatcher,
             clock = { now }
         )
-        vm = GalleryViewModel(repo)
+        cloud = FakeCloudRepository()
+        auth = FakeAuthRepository()   // signed in as test@example.com
+        vm = makeViewModel()
     }
 
     @After
     fun tearDown() = Dispatchers.resetMain()
+
+    private fun makeViewModel() = GalleryViewModel(
+        repository = repo,
+        cloudRepository = cloud,
+        authRepository = auth,
+        renderPng = { if (renderFails) throw IllegalStateException("render failed") else fakePng }
+    )
 
     /** The list is a WhileSubscribed StateFlow, so something must be collecting it. */
     private fun TestScope.collectDrawings() {
@@ -151,39 +160,109 @@ class GalleryViewModelTest {
 
     @Test
     fun saveToCloud_uploadsDrawingAndReportsSuccess() = runTest {
-        val id = /* save a drawing with your existing helper, e.g. repository.saveDrawing(NEW_DRAWING_ID, "Cat", emptyList(), null, null) */ 1L
-        viewModel.saveToCloud(id)
+        val id = saveDrawing("Cat", at = 1)
+
+        vm.saveToCloud(id)
+
         assertTrue(cloud.calls.contains("uploadDrawing:$id"))
         assertEquals(listOf(0f, 0.5f, 1f), cloud.progressReported)
-        assertEquals("Saved to cloud", viewModel.cloudState.value.message)
-        assertNull(viewModel.cloudState.value.progress)
+        assertEquals("Cat", cloud.drawings.single().title)
+        assertEquals("Saved to cloud", vm.cloudState.value.message)
+        assertNull(vm.cloudState.value.progress)
     }
 
     @Test
     fun saveToCloud_networkErrorShowsMessage() = runTest {
+        val id = saveDrawing("Cat", at = 1)
         cloud.shouldFail = true
-        viewModel.saveToCloud(1L)
-        assertEquals(cloud.failureMessage, viewModel.cloudState.value.message)
-        assertNull(viewModel.cloudState.value.progress)
+
+        vm.saveToCloud(id)
+
+        assertEquals(cloud.failureMessage, vm.cloudState.value.message)
+        assertNull(vm.cloudState.value.progress)
+    }
+
+    @Test
+    fun saveToCloud_missingDrawingShowsMessage() = runTest {
+        vm.saveToCloud(9_999)
+
+        assertEquals("That drawing no longer exists.", vm.cloudState.value.message)
+        assertTrue(cloud.calls.isEmpty())
+    }
+
+    @Test
+    fun saveToCloud_signedOutShowsMessage() = runTest {
+        auth = FakeAuthRepository(signedIn = false)
+        vm = makeViewModel()
+        val id = saveDrawing("Cat", at = 1)
+
+        vm.saveToCloud(id)
+
+        assertEquals("Please sign in first.", vm.cloudState.value.message)
+        assertTrue(cloud.calls.isEmpty())
+    }
+
+    @Test
+    fun saveToCloud_renderFailureShowsMessage() = runTest {
+        val id = saveDrawing("Cat", at = 1)
+        renderFails = true
+
+        vm.saveToCloud(id)
+
+        assertEquals("Couldn't prepare the image for upload.", vm.cloudState.value.message)
+        assertTrue(cloud.calls.isEmpty())
+    }
+
+    @Test
+    fun clearCloudMessage_removesTheMessage() = runTest {
+        val id = saveDrawing("Cat", at = 1)
+        vm.saveToCloud(id)
+
+        vm.clearCloudMessage()
+
+        assertNull(vm.cloudState.value.message)
     }
 
     @Test
     fun share_uploadsThenSharesWithReceiver() = runTest {
-        viewModel.share(1L, "friend@example.com")
+        val id = saveDrawing("Cat", at = 1)
+
+        vm.share(id, "friend@example.com")
+
+        assertTrue(cloud.calls.contains("uploadDrawing:$id"))
         assertEquals(1, cloud.shares.size)
         assertEquals("friend@example.com", cloud.shares.single().receiverEmail)
+        assertEquals("Shared with friend@example.com", vm.cloudState.value.message)
     }
 
     @Test
     fun share_invalidEmailShowsError() = runTest {
-        viewModel.share(1L, "not-an-email")
+        val id = saveDrawing("Cat", at = 1)
+
+        vm.share(id, "not-an-email")
+
         assertTrue(cloud.shares.isEmpty())
-        assertEquals("Enter a valid email address.", viewModel.cloudState.value.message)
+        assertEquals("Enter a valid email address.", vm.cloudState.value.message)
     }
 
     @Test
     fun share_withYourselfIsRejected() = runTest {
-        viewModel.share(1L, FakeAuthRepository.TEST_USER.email)
+        val id = saveDrawing("Cat", at = 1)
+
+        vm.share(id, FakeAuthRepository.TEST_USER.email)
+
         assertTrue(cloud.shares.isEmpty())
+        assertEquals("You can't share a drawing with yourself.", vm.cloudState.value.message)
+    }
+
+    @Test
+    fun share_networkErrorShowsMessage() = runTest {
+        val id = saveDrawing("Cat", at = 1)
+        cloud.shouldFail = true
+
+        vm.share(id, "friend@example.com")
+
+        assertTrue(cloud.shares.isEmpty())
+        assertEquals(cloud.failureMessage, vm.cloudState.value.message)
     }
 }

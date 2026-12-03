@@ -1,7 +1,6 @@
 /**
  * File:         GalleryViewModel.kt
  * Owner:        Shea
- * Contributors:
  * Phase:        4 (Phase 2 original, updated)
  *
  * Gives GalleryScreen the list of saved drawings and handles delete,
@@ -85,7 +84,7 @@ class GalleryViewModel(
         }
     }
 
-    /** Backs the drawing up to Firebase (Storage image + Firestore details). */
+    /** Backs the drawing up to the cloud (image on the class server + details in Firestore). */
     fun saveToCloud(drawingId: Long) {
         viewModelScope.launch {
             val result = upload(drawingId)

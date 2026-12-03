@@ -1,7 +1,6 @@
 /**
  * File:         CloudGalleryScreen.kt
  * Owner:        Shea
- * Contributors:
  * Phase:        4
  *
  * Cloud gallery with three tabs (My Cloud Images, Shared by Me, Shared with Me),
