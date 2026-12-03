@@ -19,7 +19,7 @@ package com.example.drawingapp.model
  * @property id        Firestore document id
  * @property userId    Firebase Auth uid of the owner
  * @property title     drawing name
- * @property imageUrl  download URL of the PNG in Firebase Storage (for thumbnails)
+ * @property imageUrl  URL of the PNG on the class image server for thumbnails
  * @property timestamp last upload time, milliseconds since 1970
  * @property isShared  true if shared with at least one person (for the "Shared" label)
  */
