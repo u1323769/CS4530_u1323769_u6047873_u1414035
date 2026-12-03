@@ -1,0 +1,11 @@
+# Firebase configuration
+google-services.json
+
+# Android Studio / IntelliJ
+.idea/
+**/.idea/
+
+# Gradle
+.gradle/
+**/build/
+local.properties

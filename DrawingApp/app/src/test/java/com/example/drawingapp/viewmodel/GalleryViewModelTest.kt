@@ -14,8 +14,10 @@
  */
 package com.example.drawingapp.viewmodel
 
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.drawingapp.data.DrawingRepository
 import com.example.drawingapp.data.ImageStorage
+import com.example.drawingapp.fakes.FakeAuthRepository
 import com.example.drawingapp.model.NEW_DRAWING_ID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -145,5 +147,43 @@ class GalleryViewModelTest {
         vm.deleteDrawing(9_999)
 
         assertEquals(listOf("Safe"), vm.drawings.value.map { it.title })
+    }
+
+    @Test
+    fun saveToCloud_uploadsDrawingAndReportsSuccess() = runTest {
+        val id = /* save a drawing with your existing helper, e.g. repository.saveDrawing(NEW_DRAWING_ID, "Cat", emptyList(), null, null) */ 1L
+        viewModel.saveToCloud(id)
+        assertTrue(cloud.calls.contains("uploadDrawing:$id"))
+        assertEquals(listOf(0f, 0.5f, 1f), cloud.progressReported)
+        assertEquals("Saved to cloud", viewModel.cloudState.value.message)
+        assertNull(viewModel.cloudState.value.progress)
+    }
+
+    @Test
+    fun saveToCloud_networkErrorShowsMessage() = runTest {
+        cloud.shouldFail = true
+        viewModel.saveToCloud(1L)
+        assertEquals(cloud.failureMessage, viewModel.cloudState.value.message)
+        assertNull(viewModel.cloudState.value.progress)
+    }
+
+    @Test
+    fun share_uploadsThenSharesWithReceiver() = runTest {
+        viewModel.share(1L, "friend@example.com")
+        assertEquals(1, cloud.shares.size)
+        assertEquals("friend@example.com", cloud.shares.single().receiverEmail)
+    }
+
+    @Test
+    fun share_invalidEmailShowsError() = runTest {
+        viewModel.share(1L, "not-an-email")
+        assertTrue(cloud.shares.isEmpty())
+        assertEquals("Enter a valid email address.", viewModel.cloudState.value.message)
+    }
+
+    @Test
+    fun share_withYourselfIsRejected() = runTest {
+        viewModel.share(1L, FakeAuthRepository.TEST_USER.email)
+        assertTrue(cloud.shares.isEmpty())
     }
 }

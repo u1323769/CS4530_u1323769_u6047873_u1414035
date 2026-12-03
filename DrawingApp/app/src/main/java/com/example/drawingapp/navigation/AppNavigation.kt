@@ -30,6 +30,7 @@ import com.example.drawingapp.ui.drawing.DrawingScreen
 import com.example.drawingapp.ui.gallery.GalleryScreen
 import com.example.drawingapp.ui.splash.SplashScreen
 import com.example.drawingapp.viewmodel.DrawingViewModel
+import com.google.firebase.auth.FirebaseAuth
 
 /** All route names in one place. */
 object Routes {
@@ -96,11 +97,21 @@ fun AppNavigation() {
 
         composable(Routes.GALLERY) {
             GalleryScreen(
-                onNewDrawing = { navController.navigate(Routes.drawing(NEW_DRAWING_ID)) },
-                onOpenDrawing = { id -> navController.navigate(Routes.drawing(id)) },
-                onAnalyzeDrawing = { id -> navController.navigate(Routes.analysis(id)) }
-                // TODO(Shea): once GalleryScreen has a Cloud gallery button, add:
-                // onOpenCloudGallery = { navController.navigate(Routes.cloudGallery()) }
+                onNewDrawing = {
+                    navController.navigate(Routes.drawing(NEW_DRAWING_ID))
+                },
+                onOpenDrawing = { id ->
+                    navController.navigate(Routes.drawing(id))
+                },
+                onAnalyzeDrawing = { id ->
+                    navController.navigate(Routes.analysis(id))
+                },
+                onOpenCloudGallery = {
+                    navController.navigate(Routes.cloudGallery())
+                },
+                userEmail = FirebaseAuth.getInstance().currentUser?.email,                onSignOut = {
+                    authRepository.signOut()
+                }
             )
         }
 
