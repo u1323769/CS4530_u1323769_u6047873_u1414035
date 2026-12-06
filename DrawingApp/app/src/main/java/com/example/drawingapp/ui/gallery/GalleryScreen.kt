@@ -9,6 +9,15 @@
  */
 package com.example.drawingapp.ui.gallery
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.launch
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -107,6 +116,32 @@ fun GalleryScreen(
     }
 
     val context = LocalContext.current
+    var pendingLocalNetworkAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val coroutineScope = rememberCoroutineScope()
+    val localNetworkPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val action = pendingLocalNetworkAction
+        pendingLocalNetworkAction = null
+        if (granted) {
+            action?.invoke()
+        } else {
+            coroutineScope.launch {
+                snackbar.showSnackbar("Local network access is needed to use the image server.")
+            }
+        }
+    }
+    val runWithLocalNetworkAccess: (() -> Unit) -> Unit = { action ->
+        val permission = Manifest.permission.ACCESS_LOCAL_NETWORK
+        if (Build.VERSION.SDK_INT < 37 ||
+            ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+        ) {
+            action()
+        } else {
+            pendingLocalNetworkAction = action
+            localNetworkPermissionLauncher.launch(permission)
+        }
+    }
     val pickImage = rememberImagePicker { uri ->
         context.contentResolver.openInputStream(uri)?.let { input ->
             // After an import, go straight to the analysis screen
@@ -141,7 +176,7 @@ fun GalleryScreen(
                     IconButton(onClick = pickImage) {
                         Icon(Icons.Default.AddPhotoAlternate, contentDescription = "Import image")
                     }
-                    IconButton(onClick = onOpenCloudGallery) {
+                    IconButton(onClick = { runWithLocalNetworkAccess(onOpenCloudGallery) }) {
                         Icon(Icons.Default.Cloud, contentDescription = "Cloud gallery")
                     }
                     AccountMenu(
@@ -181,8 +216,8 @@ fun GalleryScreen(
                             drawing = drawing,
                             onOpen = { onOpenDrawing(drawing.id) },
                             onAnalyze = { onAnalyzeDrawing(drawing.id) },
-                            onSaveToCloud = { viewModel.saveToCloud(drawing.id) },
-                            onShare = { pendingShare = drawing },
+                            onSaveToCloud = { runWithLocalNetworkAccess { viewModel.saveToCloud(drawing.id) } },
+                            onShare = { runWithLocalNetworkAccess { pendingShare = drawing } },
                             onDelete = { pendingDelete = drawing }
                         )
                     }

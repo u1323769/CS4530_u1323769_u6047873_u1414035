@@ -79,6 +79,7 @@ class ServerImageStore(
         } catch (e: ImageServerException) {
             throw e
         } catch (e: IOException) {
+            android.util.Log.e("ImageServer", "Request to ${request.url} failed", e)
             throw ImageServerException(
                 "Can't reach the image server. Make sure it's running and try again.", e
             )

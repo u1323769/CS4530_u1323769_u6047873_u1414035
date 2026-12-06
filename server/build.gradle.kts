@@ -11,6 +11,11 @@ application {
     mainClass = "io.ktor.server.netty.EngineMain"
 }
 
+tasks.named<JavaExec>("run") {
+    jvmArgs("-Djava.net.preferIPv4Stack=true")
+    args("-host=0.0.0.0")
+}
+
 kotlin {
     jvmToolchain(21)
 }
